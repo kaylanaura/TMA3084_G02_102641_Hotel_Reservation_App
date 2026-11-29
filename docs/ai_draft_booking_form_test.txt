@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:your_app/booking_form_page.dart';
+
+void main() {
+  Widget createBookingForm() {
+    return const MaterialApp(
+      home: BookingFormPage(),
+    );
+  }
+
+  // Helper locators — swap to ValueKey finders if your widgets define keys.
+  Finder nameField() => find.widgetWithText(TextFormField, 'Name');
+  Finder phoneField() => find.widgetWithText(TextFormField, 'Phone');
+  Finder checkInField() => find.widgetWithText(TextFormField, 'Check-in Date');
+  Finder policyCheckbox() => find.byType(Checkbox);
+  Finder reserveButton() => find.widgetWithText(ElevatedButton, 'Reserve');
+
+  group('REQ-12 Reserve a room', () {
+    testWidgets(
+      'AC1: Given empty fields, tapping Reserve shows errors for name, phone, check-in date, and policy',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(createBookingForm());
+
+        await tester.tap(reserveButton());
+        await tester.pumpAndSettle();
+
+        // Adjust these exact empty-validation messages to match BookingFormPage.
+        expect(find.text('Name is required'), findsOneWidget);
+        expect(find.text('Phone number is required'), findsOneWidget);
+        expect(find.text('Check-in date is required'), findsOneWidget);
+        expect(find.text('You must accept the policy'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'AC2: Given a phone number with fewer than 10 digits, tapping Reserve shows digit validation error',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(createBookingForm());
+
+        await tester.enterText(phoneField(), '123456789');
+        await tester.tap(reserveButton());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Use 10 or 11 digits, numbers only'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'AC3: Given a name with fewer than 3 characters, tapping Reserve shows length validation error',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(createBookingForm());
+
+        await tester.enterText(nameField(), 'Jo');
+        await tester.tap(reserveButton());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Name must have at least 3 characters'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'AC4: Given valid name, phone, check-in date, and accepted policy, tapping Reserve opens Choose Your Room',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(createBookingForm());
+
+        await tester.enterText(nameField(), 'Alice Tan');
+        await tester.enterText(phoneField(), '0123456789');
+
+        // Select check-in date via DatePicker dialog.
+        await tester.tap(checkInField());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+
+        // Accept policy.
+        await tester.tap(policyCheckbox());
+        await tester.pumpAndSettle();
+
+        await tester.tap(reserveButton());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Choose Your Room'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'AC5: Given an error under the name field, typing a valid name clears the error',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(createBookingForm());
+
+        // Trigger the name validation error first.
+        await tester.enterText(nameField(), 'Jo');
+        await tester.tap(reserveButton());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Name must have at least 3 characters'),
+          findsOneWidget,
+        );
+
+        // Enter a valid name and verify the error disappears.
+        await tester.enterText(nameField(), 'John Doe');
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Name must have at least 3 characters'),
+          findsNothing,
+        );
+      },
+    );
+  });
+}
