@@ -178,6 +178,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                 label: _guests.round().toString(),
                 onChanged: (double value) => setState(() => _guests = value),
               ),
+              const Text('Maximum 6 guests'),
               const SizedBox(height: 8),
               SegmentedButton<RoomPreference>(
                 segments: const [
@@ -303,3 +304,4 @@ class _HeaderBanner extends StatelessWidget {
     );
   }
 }
+
