@@ -5,7 +5,10 @@ import 'room_type.dart';
 import 'validators.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key});
+  const BookingFormPage({super.key, this.onReserve, this.actions});
+
+  final Future<void> Function(Map<String, Object> booking)? onReserve;
+  final List<Widget>? actions;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -46,7 +49,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final formIsValid = _formKey.currentState!.validate();
     final dateError = validateCheckIn(_checkIn);
     final policyError = validateAgreement(_accepted);
@@ -59,6 +62,23 @@ class _BookingFormPageState extends State<BookingFormPage> {
     final guest = _nameController.text.trim();
     final checkInText =
         MaterialLocalizations.of(context).formatShortDate(_checkIn!);
+    try {
+      await widget.onReserve?.call({
+        'guest': guest,
+        'phone': _phoneController.text.trim(),
+        'checkIn': _checkIn!.toIso8601String(),
+        'guests': _guests.round(),
+        'room': _room.name,
+        'breakfast': _breakfast,
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save. Please try again.')),
+      );
+      return;
+    }
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Booking saved for $guest')),
     );
@@ -87,6 +107,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Book a Room'),
+        actions: widget.actions,
         centerTitle: true,
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
